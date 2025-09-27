@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fruit Catcher - Mobile Game</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #gameHeader {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .score-display {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .lives-display {
+            display: flex;
+            gap: 5px;
+            font-size: 1.5rem;
+        }
+
+        .heart {
+            color: #ff6b6b;
+            transition: all 0.3s ease;
+        }
+
+        .heart.lost {
+            color: rgba(255, 255, 255, 0.3);
+            transform: scale(0.8);
+        }
+
+        #gameArea {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+        }
+
+        #basket {
+            position: absolute;
+            bottom: 20px;
+            width: 80px;
+            height: 60px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 0 0 40px 40px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            transition: left 0.1s ease-out;
+            z-index: 10;
+        }
+
+        #basket::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            height: 20px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 10px;
+        }
+
+        .falling-object {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            font-size: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fall linear;
+            z-index: 5;
+        }
+
+        .fruit {
+            filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.3));
+        }
+
+        .bomb {
+            animation: fall linear, rotate 1s linear infinite;
+        }
+
+        @keyframes fall {
+            from {
+                top: -60px;
+            }
+            to {
+                top: 100vh;
+            }
+        }
+
+        @keyframes rotate {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ffd93d;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particle-burst 0.6s ease-out forwards;
+        }
+
+        @keyframes particle-burst {
+            to {
+                transform: translate(var(--x), var(--y)) scale(0);
+                opacity: 0;
+            }
+        }
+
+        #startScreen, #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+
+        #gameOverScreen {
+            display: none;
+        }
+
+        .game-title {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .game-instructions {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            opacity: 0.9;
+        }
+
+        .btn-game {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 50px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .btn-game:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn-game:active {
+            transform: translateY(0);
+        }
+
+        .final-score {
+            font-size: 2rem;
+            margin: 20px 0;
+            color: #ffd93d;
+        }
+
+        .high-score {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            margin-bottom: 30px;
+        }
+
+        .combo-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-weight: bold;
+            color: #ffd93d;
+            text-shadow: 0 0 20px rgba(255, 217, 61, 0.8);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 50;
+        }
+
+        .combo-indicator.show {
+            animation: combo-pop 1s ease-out;
+        }
+
+        @keyframes combo-pop {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            50% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1.5);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .game-title {
+                font-size: 2.5rem;
+            }
+            
+            .game-instructions {
+                font-size: 1rem;
+                padding: 0 20px;
+            }
+            
+            #basket {
+                width: 70px;
+                height: 50px;
+            }
+            
+            .falling-object {
+                width: 40px;
+                height: 40px;
+                font-size: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <header id="gameHeader">
+            <div class="score-display">
+                <i class="fas fa-star"></i>
+                <span id="score">0</span>
+            </div>
+            <div class="lives-display" id="livesDisplay">
+                <i class="fas fa-heart heart"></i>
+                <i class="fas fa-heart heart"></i>
+                <i class="fas fa-heart heart"></i>
+            </div>
+        </header>
+
+        <main id="gameArea">
+            <div id="basket"></div>
+            <div class="combo-indicator" id="comboIndicator"></div>
+        </main>
+
+        <section id="startScreen">
+            <h1 class="game-title">Fruit Catcher</h1>
+            <div class="game-instructions">
+                <p><i class="fas fa-hand-pointer"></i> Touch and drag to move the basket</p>
+                <p><i class="fas fa-apple-alt"></i> Catch fruits to score points</p>
+                <p><i class="fas fa-bomb"></i> Avoid bombs or lose a life</p>
+                <p><i class="fas fa-fire"></i> Build combos for bonus points!</p>
+            </div>
+            <button class="btn-game" onclick="startGame()">
+                <i class="fas fa-play"></i> Start Game
+            </button>
+        </section>
+
+        <section id="gameOverScreen">
+            <h2 class="game-title">Game Over!</h2>
+            <div class="final-score">Score: <span id="finalScore">0</span></div>
+            <div class="high-score">Best: <span id="highScore">0</span></div>
+            <button class="btn-game" onclick="restartGame()">
+                <i class="fas fa-redo"></i> Play Again
+            </button>
+        </section>
+    </div>
+
+    <script>
+        // Game variables
+        let gameActive = false;
+        let score = 0;
+        let lives = 3;
+        let basketPosition = 50;
+        let fallingObjects = [];
+        let gameSpeed = 3000;
+        let spawnInterval;
+        let gameLoop;
+        let combo = 0;
+        let highScore = localStorage.getItem('fruitCatcherHighScore') || 0;
+
+        // Game elements
+        const basket = document.getElementById('basket');
+        const gameArea = document.getElementById('gameArea');
+        const scoreDisplay = document.getElementById('score');
+        const livesDisplay = document.getElementById('livesDisplay');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const finalScoreDisplay = document.getElementById('finalScore');
+        const highScoreDisplay = document.getElementById('highScore');
+        const comboIndicator = document.getElementById('comboIndicator');
+
+        // Fruit and bomb emojis
+        const fruits = ['🍎', '🍊', '🍋', '🍇', '🍓', '🍑', '🍒', '🥝', '🍍', '🥭'];
+        const bomb = '💣';
+
+        // Initialize basket position
+        updateBasketPosition();
+
+        // Touch controls
+        let touchStartX = 0;
+        let isDragging = false;
+
+        gameArea.addEventListener('touchstart', handleTouchStart, { passive: false });
+        gameArea.addEventListener('touchmove', handleTouchMove, { passive: false });
+        gameArea.addEventListener('touchend', handleTouchEnd, { passive: false });
+
+        // Mouse controls for desktop testing
+        gameArea.addEventListener('mousedown', handleMouseDown);
+        gameArea.addEventListener('mousemove', handleMouseMove);
+        gameArea.addEventListener('mouseup', handleMouseUp);
+
+        function handleTouchStart(e) {
+            if (!gameActive) return;
+            e.preventDefault();
+            isDragging = true;
+            touchStartX = e.touches[0].clientX;
+        }
+
+        function handleTouchMove(e) {
+            if (!gameActive || !isDragging) return;
+            e.preventDefault();
+            const touchX = e.touches[0].clientX;
+            const deltaX = touchX - touchStartX;
+            const gameAreaWidth = gameArea.offsetWidth;
+            const basketWidth = basket.offsetWidth;
+            
+            basketPosition = Math.max(0, Math.min(100, basketPosition + (deltaX / gameAreaWidth) * 100));
+            touchStartX = touchX;
+            updateBasketPosition();
+        }
+
+        function handleTouchEnd(e) {
+            isDragging = false;
+        }
+
+        function handleMouseDown(e) {
+            if (!gameActive) return;
+            isDragging = true;
+            touchStartX = e.clientX;
+        }
+
+        function handleMouseMove(e) {
+            if (!gameActive || !isDragging) return;
+            const mouseX = e.clientX;
+            const deltaX = mouseX - touchStartX;
+            const gameAreaWidth = gameArea.offsetWidth;
+            const basketWidth = basket.offsetWidth;
+            
+            basketPosition = Math.max(0, Math.min(100, basketPosition + (deltaX / gameAreaWidth) * 100));
+            touchStartX = mouseX;
+            updateBasketPosition();
+        }
+
+        function handleMouseUp(e) {
+            isDragging = false;
+        }
+
+        function updateBasketPosition() {
+            const gameAreaWidth = gameArea.offsetWidth;
+            const basketWidth = basket.offsetWidth;
+            const leftPosition = (basketPosition / 100) * (gameAreaWidth - basketWidth);
+            basket.style.left = leftPosition + 'px';
+        }
+
+        function startGame() {
+            gameActive = true;
+            score = 0;
+            lives = 3;
+            combo = 0;
+            gameSpeed = 3000;
+            fallingObjects = [];
+            
+            updateScore();
+            updateLives();
+            
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            
+            // Start spawning objects
+            spawnInterval = setInterval(spawnObject, 1000);
+            
+            // Start game loop
+            gameLoop = setInterval(updateGame, 50);
+        }
+
+        function spawnObject() {
+            if (!gameActive) return;
+            
+            const isBomb = Math.random() < 0.2; // 20% chance for bomb
+            const object = document.createElement('div');
+            object.className = 'falling-object ' + (isBomb ? 'bomb' : 'fruit');
+            object.textContent = isBomb ? bomb : fruits[Math.floor(Math.random() * fruits.length)];
+            
+            // Random horizontal position
+            const gameAreaWidth = gameArea.offsetWidth;
+            const objectWidth = 50;
+            const leftPosition = Math.random() * (gameAreaWidth - objectWidth);
+            object.style.left = leftPosition + 'px';
+            
+            // Set animation duration based on game speed
+            object.style.animationDuration = gameSpeed + 'ms';
+            
+            gameArea.appendChild(object);
+            fallingObjects.push({
+                element: object,
+                isBomb: isBomb,
+                caught: false
+            });
+            
+            // Increase difficulty
+            if (gameSpeed > 1000) {
+                gameSpeed -= 20;
+            }
+        }
+
+        function updateGame() {
+            if (!gameActive) return;
+            
+            const basketRect = basket.getBoundingClientRect();
+            const gameAreaRect = gameArea.getBoundingClientRect();
+            
+            fallingObjects = fallingObjects.filter(obj => {
+                const objRect = obj.element.getBoundingClientRect();
+                
+                // Check if object is caught
+                if (!obj.caught && 
+                    objRect.bottom >= basketRect.top &&
+                    objRect.top <= basketRect.bottom &&
+                    objRect.right >= basketRect.left &&
+                    objRect.left <= basketRect.right) {
+                    
+                    obj.caught = true;
+                    
+                    if (obj.isBomb) {
+                        // Bomb caught
+                        loseLife();
+                        createExplosion(objRect.left + objRect.width / 2 - gameAreaRect.left, 
+                                      objRect.top + objRect.height / 2 - gameAreaRect.top);
+                    } else {
+                        // Fruit caught
+                        combo++;
+                        const points = 10 * (combo > 5 ? 2 : 1);
+                        score += points;
+                        updateScore();
+                        createParticles(objRect.left + objRect.width / 2 - gameAreaRect.left, 
+                                      objRect.top + objRect.height / 2 - gameAreaRect.top);
+                        
+                        if (combo > 5) {
+                            showCombo();
+                        }
+                    }
+                    
+                    obj.element.remove();
+                    return false;
+                }
+                
+                // Check if object missed
+                if (objRect.top > gameAreaRect.bottom) {
+                    if (!obj.isBomb && !obj.caught) {
+                        combo = 0;
+                    }
+                    obj.element.remove();
+                    return false;
+                }
+                
+                return true;
+            });
+        }
+
+        function createParticles(x, y) {
+            for (let i = 0; i < 10; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+                particle.style.setProperty('--x', (Math.random() - 0.5) * 100 + 'px');
+                particle.style.setProperty('--y', (Math.random() - 0.5) * 100 + 'px');
+                gameArea.appendChild(particle);
+                
+                setTimeout(() => particle.remove(), 600);
+            }
+        }
+
+        function createExplosion(x, y) {
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+                particle.style.background = '#ff6b6b';
+                particle.style.setProperty('--x', (Math.random() - 0.5) * 150 + 'px');
+                particle.style.setProperty('--y', (Math.random() - 0.5) * 150 + 'px');
+                gameArea.appendChild(particle);
+                
+                setTimeout(() => particle.remove(), 600);
+            }
+        }
+
+        function showCombo() {
+            comboIndicator.textContent = `${combo}x COMBO!`;
+            comboIndicator.classList.remove('show');
+            void comboIndicator.offsetWidth; // Force reflow
+            comboIndicator.classList.add('show');
+        }
+
+        function updateScore() {
+            scoreDisplay.textContent = score;
+        }
+
+        function updateLives() {
+            const hearts = livesDisplay.querySelectorAll('.heart');
+            hearts.forEach((heart, index) => {
+                if (index >= lives) {
+                    heart.classList.add('lost');
+                } else {
+                    heart.classList.remove('lost');
+                }
+            });
+        }
+
+        function loseLife() {
+            lives--;
+            updateLives();
+            combo = 0;
+            
+            if (lives <= 0) {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(spawnInterval);
+            clearInterval(gameLoop);
+            
+            // Clear remaining objects
+            fallingObjects.forEach(obj => obj.element.remove());
+            fallingObjects = [];
+            
+            // Update high score
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('fruitCatcherHighScore', highScore);
+            }
+            
+            finalScoreDisplay.textContent = score;
+            highScoreDisplay.textContent = highScore;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', updateBasketPosition);
+    </script>
+</body>
+</html>
